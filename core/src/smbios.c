@@ -75,7 +75,7 @@ static serial_take take_serial(const uint8_t *s, size_t n, char *out, size_t out
 
 gk3_err gk3_smbios_serial(const uint8_t *table, size_t len, char *out, size_t out_len, unsigned *type)
 {
-    const uint8_t *p = table, *end = table + len;
+    const uint8_t *p = table, *end;
     const uint8_t *found[2] = {NULL, NULL};   /* Type 1、Type 3的第一个结构 */
     const uint8_t *strs[2] = {NULL, NULL}, *strs_end[2] = {NULL, NULL};
 
@@ -84,6 +84,7 @@ gk3_err gk3_smbios_serial(const uint8_t *table, size_t len, char *out, size_t ou
     out[0] = 0;
     if (!table || !len)
         return GK3_EINVAL;
+    end = table + len;   /* 检查之后再算：C中对空指针加偏移（即使为0）是未定义行为 */
     for (unsigned n = 0; n < 4096 && p + 4 <= end; n++) {
         uint8_t t = p[0], hl = p[1];
         const uint8_t *s, *q;
