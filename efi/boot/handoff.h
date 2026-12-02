@@ -1,6 +1,6 @@
 /*
  * H2 交接：内存里的内核 PE（EFI stub / zboot）+ ramdisk + dtb + cmdline → LoadImage / StartImage。
- * 设计与交接防御见 tools/gk3boot/README.md。
+ * 设计与交接防御见 README.md。
  *
  * 照 systemd-boot 257.13 的写法重写（不拷代码）：
  *   - 缓冲区 LoadImage + Vendor 设备路径：refs/systemd-v257/src/boot/linux.c:44-91

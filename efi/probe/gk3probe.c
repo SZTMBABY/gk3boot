@@ -1,10 +1,10 @@
 /*
- * gk3probe.efi —— 统一启动入口的只读探针（见 tools/gk3boot/README.md）。
+ * gk3probe.efi —— 统一启动入口的只读探针（见 README.md）。
  *
  * 作为 systemd-boot 的 efi 条目、经 LoaderEntryOneShot 进入；只读地收集入口要依赖的
  * 固件事实，写进自己所在 ESP 的 \EFI\gk3boot\probe\log-<n>.txt（n 递增、不覆盖），
  * 同时打到屏幕；最后 ResetSystem(EfiResetCold) —— 下一次启动自动回到 ESP default 的 Android，
- * 日志从 Android 里只读挂 ESP 取（步骤见 tools/gk3boot/README.md）。
+ * 日志从 Android 里只读挂 ESP 取（步骤见 README.md）。
  *
  * 纪律（为了能无人值守上机）：
  *   - 只读：不写 misc / 任何块设备 / 除自己日志以外的任何文件，不改 EFI 变量；

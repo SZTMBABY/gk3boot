@@ -1,5 +1,5 @@
 /*
- * libgk3core —— 统一启动入口（tools/gk3boot/README.md）的决策核心。
+ * libgk3core —— 统一启动入口（README.md）的决策核心。
  *
  * 同一份代码编进 gk3boot.efi（UEFI，无 libc）、执行端 gk3-fastbootd（静态 Linux）、
  * 主机测试和 gk3-misc CLI。约束：
@@ -305,7 +305,7 @@ uint8_t gk3_vab_effective(const gk3_vab *v, unsigned current_slot);
 
 /* ------------------------------------------------------------------ GK3 记录（misc 8 KiB，§4.5） */
 
-/* 设计稿只列了字段，没定字节布局；这里是 v1 的定义（见 tools/gk3boot/README.md）。2048 字节：
+/* 设计稿只列了字段，没定字节布局；这里是 v1 的定义（见 README.md）。2048 字节：
  *   0    magic "GK3R"（u32 0x52334B47）
  *   4    version u16 = 1
  *   6    size u16 = 2048

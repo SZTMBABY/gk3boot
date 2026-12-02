@@ -1,14 +1,14 @@
 #!/bin/sh
-# gaokun3 执行端（fastboot.img）的 /init（见 tools/gk3boot/README.md）。
+# gaokun3 执行端（fastboot.img）的 /init（见 README.md）。
 #
 # 由 gk3boot.efi 用【和 Android 同一个内核】（boot_x 里的 Image）+ 本 initramfs 引导，cmdline 带
 #   panic=10 gk3.mode=fastboot gk3.why=<…> gk3.slot=<a|b> gk3.bootver=<ver> gk3.disk=<misc 的 PARTUUID>
 #   [gk3.serialno=<整机序列号>]
-# （tools/gk3boot/core/src/cmdline.c gk3_cmdline_fastboot）。
+# （core/src/cmdline.c gk3_cmdline_fastboot）。
 #
 # 分工：本文件只管"环境 + 界面"——挂文件系统、USB 角色与 gadget、不挂起、空闲关机、tty1 文本菜单、
 #   按键。fastboot 协议本身、清 BCB、擦数据都在 /bin/gk3-fastbootd（另一份代码）。
-#   两边的接口约定见 tools/gk3boot/README.md §13.3（退出码、子命令、环境变量、状态文件）。
+#   两边的接口约定见 README.md §13.3（退出码、子命令、环境变量、状态文件）。
 #   分工原则：一块盘一个写者；本文件是 PID 1，管生命周期、USB gadget / UDC / role 与界面；
 #     守护进程管协议与盘写，不碰 UDC、不调 reboot()，用退出码告诉这里接下来做什么。
 #   gk3-fastbootd 不在 → 显示 "executor missing"，菜单照样能用（重启 / 关机 / 看日志）。
@@ -19,7 +19,7 @@
 #   电源键只是 evdev 事件，由我们解释为"确认"。
 # 确认页没有超时自动执行。唯一的定时动作是空闲关机：没有主机连接、也没有按键 30 分钟。
 #
-# 离线测试：scripts/gk3boot/test-initramfs.sh（QEMU）。测试时 initrd 后面会再拼一份 overlay cpio，
+# 离线测试：scripts/test-initramfs.sh（QEMU）。测试时 initrd 后面会再拼一份 overlay cpio，
 #   里面带 /etc/gk3-fbi/test-hook（本文件 source 它：加载测试内核的模块、改 UDC 名、缩短超时）。
 #   发布的 fastboot.img 里没有这个文件，cmdline 也打不开它。
 

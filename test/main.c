@@ -1,5 +1,5 @@
 /* libgk3core 主机测试入口。用法：test_core <向量目录>；环境变量 GK3_BOOTIMG 指向完整
- * boot.img 时额外复算整份镜像的 SHA1(id)（out/issues-1791053208/boot.img，29 MB，不入库）。 */
+ * boot.img 时额外复算整份镜像的 SHA1(id)（约 29 MB，不入库）。 */
 #include "t.h"
 
 int t_pass, t_fail;

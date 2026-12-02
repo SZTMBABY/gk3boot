@@ -1,5 +1,5 @@
 /*
- * gk3boot.efi —— 统一启动入口（见 tools/gk3boot/README.md）：观察模式 + 动作模式。
+ * gk3boot.efi —— 统一启动入口（见 README.md）：观察模式 + 动作模式。
  *
  *   systemd-boot（默认条目 gk3boot-android-<x>[+N].conf，或经 OneShot）→ gk3boot → 定位本盘 → 读 misc → 选槽
  *   →（动作模式：扣 tries、写 GK3 记录，写后读回）→ 读 boot_<x> 整份、校验 SHA1(id) → 拼 cmdline → H2 交接（handoff.c）。

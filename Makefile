@@ -6,18 +6,16 @@
 #   make gk3-misc        主机版 CLI（dump misc / gpt / boot.img；init = 安装器初始化 misc，S10）
 #   make gk3-misc-static Linux 上静态链接的 gk3-misc（手工检查、初始化 misc 用）
 #   make misc-test       gk3-misc init 的字节测试（期望值由 Python 独立算，test/misc/run.sh）
-#   make hal-test        boot_control HAL 开机完成线程（device/…/boot_control/Gk3Boot.cpp）的主机场景测试（test/hal/run.sh）
-#   make postinstall-test OTA postinstall 的选直连条目 + 入口部署一节，mksh/dash/ksh 各跑一遍（test/postinstall/run.sh；先 hal-test 才有交叉核对）
 #   make fastbootd       执行端 gk3-fastbootd 的主机版（ASan + UBSan；macOS 上也能编，只是没有 USB / 挂载 ESP）
-#   make fastbootd-static  Linux 上静态链接、-O2 的发布形态（scripts/gk3boot/test-fastbootd.sh 在 arm64 容器里编这个）
+#   make fastbootd-static  Linux 上静态链接、-O2 的发布形态（scripts/test-fastbootd.sh 在 arm64 容器里编这个）
 #   make fbd-unit        执行端里不碰盘的部分（sparse / LP / SHA-256）的主机单测
 #   make check           以上全部（fastbootd-static 除外）
 #
 # 可覆盖：REFS=<refs 目录>  BOOTIMG=<完整 boot.img，用来复算整份 SHA1(id)>
 
-ROOT     := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))/../..)
+ROOT     := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
 REFS     ?= $(ROOT)/refs
-BOOTIMG  ?= $(wildcard $(ROOT)/out/issues-1791053208/boot.img)
+BOOTIMG  ?=
 CC       ?= cc
 CXX      ?= c++
 B        := build
@@ -29,7 +27,7 @@ HOSTFLAGS:= -std=c11 -O1 -g $(WARN) -Werror -Icore/include $(SAN)
 
 TEST_SRC := $(wildcard test/*.c)
 
-.PHONY: all test upstream freestanding check clean hal-test postinstall-test fastbootd fastbootd-static fbd-unit gk3-misc-static misc-test
+.PHONY: all test upstream freestanding check clean fastbootd fastbootd-static fbd-unit gk3-misc-static misc-test
 all: check
 
 $(B):
@@ -49,7 +47,7 @@ UPSTREAM_OK := $(and $(wildcard $(HI)/libboot_control.cpp),$(wildcard $(REC)/boo
 
 $(B)/core_san.a: $(CORE_SRC) core/include/gk3core.h | $(B)
 	rm -rf $(B)/san && mkdir -p $(B)/san
-	cd $(B)/san && for f in $(CORE_SRC); do $(CC) $(HOSTFLAGS) -I$(ROOT)/tools/gk3boot/core/include -c $(ROOT)/tools/gk3boot/$$f || exit 1; done
+	cd $(B)/san && for f in $(CORE_SRC); do $(CC) $(HOSTFLAGS) -I$(ROOT)/core/include -c $(ROOT)/$$f || exit 1; done
 	ar rcs $@ $(B)/san/*.o
 
 $(B)/test_upstream: test/upstream/test_upstream.cpp $(B)/core_san.a | $(B)
@@ -100,9 +98,8 @@ misc-test: $(B)/gk3-misc
 # —— 执行端 gk3-fastbootd（S7a） ——
 FBD_SRC  := $(wildcard fastbootd/*.c)
 FBD_HDR  := fastbootd/fbd.h core/include/gk3core.h
-# -dirty 只看 tools/gk3boot 与 scripts/gk3boot（同 scripts/gk3boot/build-fastboot-img.sh）
-FBD_VER  ?= $(shell v=$$(git describe --always --abbrev=12 2>/dev/null || echo unknown); \
-              git status --porcelain -- . ../../scripts/gk3boot 2>/dev/null | grep -q . && v=$$v-dirty; echo $$v)
+# 版本串同 scripts/version.sh（build-fastboot-img.sh 与 build-prebuilt.sh 也用它）
+FBD_VER  ?= $(shell bash $(ROOT)/scripts/version.sh 2>/dev/null || echo unknown)
 FBD_FLAGS:= -std=gnu11 $(WARN) -Werror -Wno-missing-prototypes -Icore/include -Ifastbootd -DGK3FB_VERSION='"$(FBD_VER)"'
 
 $(B)/gk3-fastbootd: $(FBD_SRC) $(CORE_SRC) $(FBD_HDR) | $(B)
@@ -124,12 +121,6 @@ fbd-unit: $(B)/test_fbd
 	$(B)/test_fbd
 
 check: test upstream freestanding gk3-misc misc-test fastbootd fbd-unit
-
-hal-test:
-	bash test/hal/run.sh
-
-postinstall-test:
-	bash test/postinstall/run.sh
 
 clean:
 	rm -rf $(B)

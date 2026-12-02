@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# gk3boot.efi（S5：观察模式 + 动作模式）的 QEMU 夹具测试（容器内；宿主上用 scripts/gk3boot/test-boot.sh 一键跑）。
+# gk3boot.efi（S5：观察模式 + 动作模式）的 QEMU 夹具测试（容器内；宿主上用 scripts/test-boot.sh 一键跑）。
 #
 #   bash qemu/run-boot-tests.sh [real linux-a … action-normal action-tries …]   默认全跑（没有真 boot.img 时跳过 real）
 #
@@ -44,7 +44,7 @@
 #                    入口自己清BCB、记recovery_loop事件、计数清零，照常启动Android（带force_normal_boot）；
 #                    #5再写同一份BCB ⇒ 从1数起，又交给recovery；#6冒充recovery做完清掉BCB → 正常启动
 #
-# S7c 执行端端到端（要 FBI_IMG / FBI_MODULES，见下面 need_exec；scripts/gk3boot/test-executor.sh 一键）：
+# S7c 执行端端到端（要 FBI_IMG / FBI_MODULES，见下面 need_exec；scripts/test-executor.sh 一键）：
 #   exec-bootloader  BCB=bootonce-bootloader → 入口清 BCB、用 boot_a 的内核 + ESP 上的 fastboot.img 起执行端 → /init 起 gadget
 #                    （dummy_udc）+ 真 gk3-fastbootd（TCP）→ 宿主 fastboot getvar all、reboot bootloader（守护进程写 BCB、
 #                    退出码 0）→ 冷重启又进执行端 → getvar all、reboot → Android
@@ -248,13 +248,13 @@ fresh() {   # $1 目录，其余是 mkdisk 参数
 
 
 # ---------------------------------------------------------------- S7c：执行端端到端（exec-*）
-# 要 FBI_IMG（tools/gk3boot/build/fastboot/fastboot.img，带真 gk3-fastbootd）与 FBI_MODULES（与测试内核同版本的模块，
+# 要 FBI_IMG（build/fastboot/fastboot.img，带真 gk3-fastbootd）与 FBI_MODULES（与测试内核同版本的模块，
 # initramfs/test/run-tests.sh --prep 取的 build/cache-fbi/modules）；测试内核也必须是 build/cache-fbi/vmlinuz
-# （scripts/gk3boot/test-boot.sh 在两样都在时自动这么配）。ESP 上的 fastboot.img = 原样 + 测试 overlay（模块、test-hook）。
+# （scripts/test-boot.sh 在两样都在时自动这么配）。ESP 上的 fastboot.img = 原样 + 测试 overlay（模块、test-hook）。
 FBPORT=15554
 need_exec() {
     [ -n "${FBI_IMG:-}" ] && [ -s "$FBI_IMG" ] && [ -n "${FBI_MODULES:-}" ] && [ -s "$FBI_MODULES/order" ] && [ -s "$P/exec.initrd" ] \
-        || { echo "✗ 缺 FBI_IMG / FBI_MODULES（用 scripts/gk3boot/test-executor.sh 跑，或先 build-fastboot-img.sh + run-tests.sh --prep）"; return 1; }
+        || { echo "✗ 缺 FBI_IMG / FBI_MODULES（用 scripts/test-executor.sh 跑，或先 build-fastboot-img.sh + run-tests.sh --prep）"; return 1; }
 }
 t() {   # t 描述 命令…：一条断言
     local d=$1
@@ -772,7 +772,7 @@ done
 echo
 echo "══ 汇总：${RESULTS[*]}"
 echo "   测试内核：$(cat "$C/vmlinuz.version" 2>/dev/null)"
-echo "   gk3boot：tools/gk3boot/build/efi/gk3boot.efi  $(sha256sum build/efi/gk3boot.efi | cut -d' ' -f1)"
-echo "   串口与日志：tools/gk3boot/build/qemu-boot/<场景>/serial[-<次>].log、boot-0.txt / log-<次>.txt"
+echo "   gk3boot：build/efi/gk3boot.efi  $(sha256sum build/efi/gk3boot.efi | cut -d' ' -f1)"
+echo "   串口与日志：build/qemu-boot/<场景>/serial[-<次>].log、boot-0.txt / log-<次>.txt"
 case " ${RESULTS[*]} " in *=FAIL*) exit 1 ;; esac
 exit 0

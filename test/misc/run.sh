@@ -1,7 +1,7 @@
 #!/bin/bash
 # gk3-misc init（S10，安装器初始化 misc）的主机测试：期望字节由 Python 独立算（zlib.crc32 / hashlib.sha1），不抄 C 的实现。
 #
-#   bash tools/gk3boot/test/misc/run.sh      （或 make -C tools/gk3boot misc-test；先 make gk3-misc）
+#   bash test/misc/run.sh      （或 make misc-test；先 make gk3-misc）
 #
 # 断言：
 #   * 64 KiB 里只有三处有内容：BCB（0–2 KiB）全零、BCAB（2048，32 字节）、GK3 记录（8192，2 KiB）；其余字节一个不改
@@ -13,7 +13,7 @@
 set -u
 G=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 T=$G/build/gk3-misc
-[ -x "$T" ] || { echo "先 make -C tools/gk3boot gk3-misc"; exit 2; }
+[ -x "$T" ] || { echo "先 make gk3-misc"; exit 2; }
 W=$G/build/misc-test; rm -rf "$W"; mkdir -p "$W"
 PASS=0; FAIL=0
 ok()  { echo "  ✓ $*"; PASS=$((PASS+1)); }

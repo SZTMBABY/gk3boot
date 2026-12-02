@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# 执行端 initramfs 的 QEMU 离线测试（容器内；宿主上用 scripts/gk3boot/test-initramfs.sh）。
+# 执行端 initramfs 的 QEMU 离线测试（容器内；宿主上用 scripts/test-initramfs.sh）。
 #
-#   bash tools/gk3boot/initramfs/test/run-tests.sh [场景…]
-#   bash tools/gk3boot/initramfs/test/run-tests.sh --prep     只取内核与模块进 build/cache-fbi/（S7c 端到端借用）
+#   bash initramfs/test/run-tests.sh [场景…]
+#   bash initramfs/test/run-tests.sh --prep     只取内核与模块进 build/cache-fbi/（S7c 端到端借用）
 #
 # 1. 取通用 arm64 内核 + 它的模块（Debian linux-image-*-arm64-unsigned；缓存在 build/cache-fbi/）。
 #    本机内核把 configfs / f_fs / evdev 都编进去了，Debian 的是模块 —— 测试 overlay 里带上、由 test-hook insmod。
@@ -21,7 +21,7 @@ CACHE=$B/cache-fbi
 W=$B/fbi-test
 PREP=0
 [ "${1:-}" = --prep ] && { PREP=1; shift; }
-[ "$PREP" = 1 ] || [ -s "$IMG" ] || { echo "✗ 先打 fastboot.img（scripts/gk3boot/build-fastboot-img.sh）" >&2; exit 2; }
+[ "$PREP" = 1 ] || [ -s "$IMG" ] || { echo "✗ 先打 fastboot.img（scripts/build-fastboot-img.sh）" >&2; exit 2; }
 mkdir -p "$CACHE" "$W"
 
 # —— 1. 测试内核 + 模块 ——

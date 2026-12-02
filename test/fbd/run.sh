@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # gk3-fastbootd 离线端到端测试（S7a）—— 在 fbd-gk3-fastbootd-test 容器里跑（--privileged：要 loop 盘和 vfat 挂载）。
-# 由 scripts/gk3boot/test-fastbootd.sh 调；也可以在容器里手动：bash tools/gk3boot/test/fbd/run.sh [组名…]
+# 由 scripts/test-fastbootd.sh 调；也可以在容器里手动：bash test/fbd/run.sh [组名…]
 #
 # 被测的是发布形态的静态二进制（make fastbootd-static），主机端是 Debian 包里的真 fastboot（android-platform-tools 34）；
 # 主机端做不出来的畸形输入（坏 sparse、logical 名字、reboot-fastboot 原始命令）用 fbd_fixture.py client 直接发协议包。

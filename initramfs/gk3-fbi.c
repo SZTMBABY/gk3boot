@@ -1,4 +1,4 @@
-/* gk3-fbi：执行端 initramfs（fastboot.img）里 /init 的小帮手（见 tools/gk3boot/README.md）。
+/* gk3-fbi：执行端 initramfs（fastboot.img）里 /init 的小帮手（见 README.md）。
  * 静态 aarch64（musl），链接 libgk3core，只读，不写任何盘。
  *
  *   gk3-fbi keyd                 常驻：读所有 /dev/input/event*，按键 → 一行一个词写到 stdout：
@@ -12,7 +12,7 @@
  *                                BCB、两个槽、VAB 合并状态、GK3 记录。
  *
  * 输出一律英文 ASCII：Linux VT 的字体画不了 CJK。
- * 只读：清 BCB、擦数据、写槽都是 gk3-fastbootd 的事（接口见 tools/gk3boot/README.md §13）。
+ * 只读：清 BCB、擦数据、写槽都是 gk3-fastbootd 的事（接口见 README.md §13）。
  */
 #define _GNU_SOURCE
 #include <ctype.h>

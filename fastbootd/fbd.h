@@ -1,5 +1,5 @@
 /*
- * gk3-fastbootd —— 统一启动入口的 fastboot 执行端（见 tools/gk3boot/README.md）。
+ * gk3-fastbootd —— 统一启动入口的 fastboot 执行端（见 README.md）。
  *
  * 盘上格式（GPT / BCB / BCAB / VAB / GK3 / boot.img）一律走 libgk3core，
  * 这里只有 fastboot 协议、sparse、LP 元数据只读解析、ESP 同步与传输。

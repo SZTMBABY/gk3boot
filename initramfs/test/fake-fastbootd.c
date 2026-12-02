@@ -1,6 +1,6 @@
 /* 测试用的假 gk3-fastbootd：只实现 /init 与 gk3-fastbootd 之间的【接口】（README §13.3），不实现 fastboot 协议。
  * 常驻 = 不带子命令（/init 给 --usb-nosetup）；子命令 --wipe-data [--confirm] / --clear-bcb。
- * 由 scripts/gk3boot/test-initramfs.sh 编成静态 aarch64，放进测试 overlay 的 /bin/gk3-fastbootd。
+ * 由 scripts/test-initramfs.sh 编成静态 aarch64，放进测试 overlay 的 /bin/gk3-fastbootd。
  *
  * 行为由 /etc/gk3-fbi/stub.conf 控制（每个 QEMU 场景一份），key=value：
  *   serve_exits=11,0   第 1 次 serve 退出码 11、第 2 次 0……（用完了重复最后一个）；hold = 一直挂着

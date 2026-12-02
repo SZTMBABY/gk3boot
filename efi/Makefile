@@ -1,11 +1,11 @@
-# gk3boot 的 UEFI 程序（aarch64 PE），在 scripts/gk3boot/gk3boot-build.Dockerfile 的容器里构建：
+# gk3boot 的 UEFI 程序（aarch64 PE），在 scripts/gk3boot-build.Dockerfile 的容器里构建：
 #
-#   make -C tools/gk3boot/efi                 → tools/gk3boot/build/efi/{gk3boot,gk3probe,gk3probe-child,gk3-fake-android}.efi
-#   make -C tools/gk3boot/efi VERSION=<串>     探针里打印的版本（scripts/gk3boot/test-probe.sh 传 git 描述）
-#   make -C tools/gk3boot/efi BOOT_VERSION=<串> gk3boot 的版本（进 androidboot.bootloader=gk3boot-<串>，
-#                                              只准 [A-Za-z0-9._+-]；scripts/gk3boot/test-boot.sh 传 0.2.0-e5.g<提交>）
+#   make -C efi                 → build/efi/{gk3boot,gk3probe,gk3probe-child,gk3-fake-android}.efi
+#   make -C efi VERSION=<串>     探针里打印的版本（scripts/test-probe.sh 传 git 描述）
+#   make -C efi BOOT_VERSION=<串> gk3boot 的版本（进 androidboot.bootloader=gk3boot-<串>，
+#                                              只准 [A-Za-z0-9._+-]；scripts/test-boot.sh 传 scripts/version.sh 的版本串）
 #
-# 工具链选 gnu-efi（Debian 包 gnu-efi 3.0.18）而不是 EDK2，理由见 tools/gk3boot/README.md §9.1：
+# 工具链选 gnu-efi（Debian 包 gnu-efi 3.0.18）而不是 EDK2，理由见 README.md §9.1：
 # 一个包、一条 gcc 命令就能把 freestanding 的 libgk3core 原样链进来；EDK2 要 BaseTools + .inf/.dsc
 # 包装，而我们只用它几个协议结构体。这里只用 gnu-efi 的头文件、crt0 与 libgnuefi（自重定位），
 # 不链接 libefi（GUID、格式化、设备路径都在 lib/gk3efi.c 自己写）。

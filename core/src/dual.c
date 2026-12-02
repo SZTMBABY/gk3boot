@@ -1,4 +1,4 @@
-/* libgk3core：双系统（Windows + Android）的决定（见 tools/gk3boot/README.md）。
+/* libgk3core：双系统（Windows + Android）的决定（见 README.md）。
  *
  * 只决定、不写盘：两个函数都只改调用方给的 GK3 记录缓冲区（清掉消费了的标记、记事件），要不要写 LoaderEntryDefault /
  * LoaderEntryOneShot、写回 misc、复位，由调用方（gk3boot.efi）照 out 去做。这样整套规则能在主机上逐条测

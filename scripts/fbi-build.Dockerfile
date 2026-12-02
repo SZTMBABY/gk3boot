@@ -1,9 +1,9 @@
-# 执行端 initramfs（fastboot.img，见 tools/gk3boot/README.md）的构建与 QEMU 测试环境。
-# 由 scripts/gk3boot/build-fastboot-img.sh、scripts/gk3boot/test-initramfs.sh 调用；镜像名 fbi-gk3boot-build。
+# 执行端 initramfs（fastboot.img，见 README.md）的构建与 QEMU 测试环境。
+# 由 scripts/build-fastboot-img.sh、scripts/test-initramfs.sh 调用；镜像名 fbi-gk3boot-build。
 # ★ 与 gk3boot-build.Dockerfile 同一个 Debian 13 基础镜像（arm64，Mac 上原生，不用 qemu-user）。
 # ★ 进 fastboot.img 的东西版本钉死（busybox-static / musl / console-setup 的字体 / cpio），这样同一份源码
 #   打出来的 fastboot.img 逐字节相同（build.sh 里固定了 mtime、属主、排序、gzip -n）。
-#   qemu-system-arm 与 gk3boot-build 钉同一版。测试内核不钉（Debian 只留当前版本，见 tools/gk3boot/qemu/fetch-test-kernel.sh）。
+#   qemu-system-arm 与 gk3boot-build 钉同一版。测试内核不钉（Debian 只留当前版本，见 qemu/fetch-test-kernel.sh）。
 FROM debian@sha256:9cc080028c43b27d2074d63a5f9caf7166d731494965616c1a6d2827a004585c
 ARG GK3_DEBIAN_MIRROR=
 RUN if [ -n "$GK3_DEBIAN_MIRROR" ]; then \

@@ -1,23 +1,25 @@
 # `gk3boot`：统一启动入口与Fastboot执行端
 
-`tools/gk3boot/`实现了gaokun3在UEFI固件（无Android ABL）下的统一启动入口`gk3boot.efi`、主机与设备侧`misc`分区工具`gk3-misc`、用户态Fastboot与恢复出厂执行端`gk3-fastbootd`及配套initramfs（`fastboot.img`）。
+本仓库实现了gaokun3在UEFI固件（无Android ABL）下的统一启动入口`gk3boot.efi`、主机与设备侧`misc`分区工具`gk3-misc`、用户态Fastboot与恢复出厂执行端`gk3-fastbootd`及配套initramfs（`fastboot.img`）。
+
+本仓库从[gaokun-android](https://github.com/gaokun3-dev/gaokun-android)的`tools/gk3boot/`与`scripts/gk3boot/`拆分而来，保留了提交历史。下文中`device/…`、`installer/…`、`docs/…`等路径均指gaokun-android仓库中的文件。
 
 相关系统与模块文档：
 
-- [../../docs/dev/android-bringup.md](../../docs/dev/android-bringup.md)（A/B分区、OTA与SELinux整体架构）
-- [../../device/huawei/gaokun3/prebuilt-gk3boot/README.md](../../device/huawei/gaokun3/prebuilt-gk3boot/README.md)（ROM侧预编译产物放入方式）
-- [../../installer/backend/src/linux/apply.c](../../installer/backend/src/linux/apply.c)（安装器初始化`misc`与ESP布局）
+- [docs/dev/android-bringup.md](https://github.com/gaokun3-dev/gaokun-android/blob/dev/docs/dev/android-bringup.md)（A/B分区、OTA与SELinux整体架构）
+- [device/huawei/gaokun3/prebuilt-gk3boot/README.md](https://github.com/gaokun3-dev/gaokun-android/blob/dev/device/huawei/gaokun3/prebuilt-gk3boot/README.md)（ROM侧预编译产物放入方式）
+- [installer/backend/src/linux/apply.c](https://github.com/gaokun3-dev/gaokun-android/blob/dev/installer/backend/src/linux/apply.c)（安装器初始化`misc`与ESP布局）
 
 ## 1. 架构与目录结构
 
 华为MateBook E Go的UEFI固件仅加载ESP上的PE/COFF应用（`systemd-boot`），不读取Android的`misc`或`boot_a`/`boot_b`裸分区。`gk3boot.efi`作为`systemd-boot`的默认加载项运行在UEFI阶段，直接读取GPT与`misc`分区完成A/B选槽、`tries_remaining`递减、BCB（Bootloader Control Block）分派、双系统一次性跳转，并通过Linux EFI Stub直接从`boot_a`/`boot_b`分区加载内核或拉起`fastboot.img`执行端。
 
 ```text
-tools/gk3boot/
+.
 ├── core/                  # libgk3core：纯C11、零堆分配、宿主/UEFI/Android共用的盘上格式与决策库
 │   ├── include/gk3core.h  # 单一公共头文件（类型、小端读写、CRC32/SHA-1、GPT/BCB/BCAB/VAB/GK3记录、Boot Image、cmdline、选槽、分派与双系统）
 │   ├── src/               # 实现文件
-│   └── Android.bp         # sync-device-tree.sh同步至device/huawei/gaokun3/gk3core/供boot_control HAL静态链接
+│   └── Android.bp         # ROM构建时本仓库检出至bootable/gk3boot，供boot_control HAL与gaokun3-bootimg-extract静态链接
 ├── misc/
 │   └── gk3-misc.c         # 命令行工具：dump / select / gpt / bootimg / init / mark-poweroff / set-next / set-default
 ├── efi/
@@ -26,8 +28,9 @@ tools/gk3boot/
 │   └── boot/              # gk3boot.efi：统一启动入口（BlockIo选盘、observe/action模式、Linux EFI Stub交接handoff.{c,h}）
 ├── fastbootd/             # gk3-fastbootd：Fastboot协议守护进程与--wipe-data / --clear-bcb子命令
 ├── initramfs/             # fastboot.img构建脚本、PID 1 (/init) 与按键/状态/字体辅助工具gk3-fbi
-├── test/                  # 单元测试（libgk3core）、AOSP对照测试、HAL宿主测试、postinstall测试、fastbootd测试与实机向量
-└── qemu/                  # AAVMF + systemd-boot + NVMe整盘QEMU端到端测试夹具
+├── test/                  # 单元测试（libgk3core）、AOSP对照测试、gk3-misc测试、fastbootd测试与实机向量
+├── qemu/                  # AAVMF + systemd-boot + NVMe整盘QEMU端到端测试夹具
+└── scripts/               # 构建镜像、容器与QEMU测试脚本、版本串（version.sh）、上游参考克隆（clone-refs.sh）
 ```
 
 ### 代码约束（`libgk3core`）
@@ -173,8 +176,8 @@ tools/gk3boot/
 
 | 组件 | 路径 | 职责 |
 |---|---|---|
-| `boot_control` HAL扩展 | [../../device/huawei/gaokun3/boot_control/Gk3Boot.cpp](../../device/huawei/gaokun3/boot_control/Gk3Boot.cpp) | `sys.boot_completed=1`后清零GK3记录`boot_streak`、提取未通知事件、祝福（bless）本次启动条目、按属性对齐ESP文件、处理双系统与菜单请求、关机时写`clean_poweroff`标记 |
-| OTA postinstall部署 | [../../device/huawei/gaokun3/bin/gaokun3-ota-postinstall.sh](../../device/huawei/gaokun3/bin/gaokun3-ota-postinstall.sh) | OTA写入新槽后同步直连条目与内核副本，并按开关部署或暂存（`.staged`）新槽`/vendor/boot/gk3boot/{gk3boot.efi,fastboot.img}` |
+| `boot_control` HAL扩展 | [device/huawei/gaokun3/boot_control/Gk3Boot.cpp](https://github.com/gaokun3-dev/gaokun-android/blob/dev/device/huawei/gaokun3/boot_control/Gk3Boot.cpp) | `sys.boot_completed=1`后清零GK3记录`boot_streak`、提取未通知事件、祝福（bless）本次启动条目、按属性对齐ESP文件、处理双系统与菜单请求、关机时写`clean_poweroff`标记 |
+| OTA postinstall部署 | [device/huawei/gaokun3/bin/gaokun3-ota-postinstall.sh](https://github.com/gaokun3-dev/gaokun-android/blob/dev/device/huawei/gaokun3/bin/gaokun3-ota-postinstall.sh) | OTA写入新槽后同步直连条目与内核副本，并按开关部署或暂存（`.staged`）新槽`/vendor/boot/gk3boot/{gk3boot.efi,fastboot.img}` |
 | 系统设置与通知 | `GaokunParts`（`BootEntryNotifier` / `BootOptionsActivity`） | 开机异常通知（更新失败退回旧槽、未经默认启动条目开机、双系统请求未执行等）与「启动选项」页面（重启到Windows、默认系统切换、重启到引导菜单） |
 
 ### 4.2 开关属性`persist.vendor.gaokun3.gk3boot`
@@ -238,7 +241,7 @@ HAL在正常开机时先以**只读**方式挂载ESP比对文件状态；若条�
    - 每次进入Android时，`gk3boot.efi`在交接内核前预先将`LoaderEntryOneShot`写为`*-android-<当前槽>.conf`。因此，在Android运行期间发起普通重启（`adb reboot`、系统更新重启、内核panic重启）都会消费该OneShot回到`gk3boot.efi`并继续进入Android，不会在更新或重启中途误进Windows。
    - 当用户在Android中执行**正常关机**时，`init`在`on shutdown`阶段调用`/vendor/bin/hw/android.hardware.boot-service.gaokun3 --gk3-mark-poweroff`，在GK3记录中置位`clean_poweroff`。下次按电源键冷开机时，`gk3boot.efi`经预置的OneShot被拉起，检测到`clean_poweroff`且默认系统为Windows、同时无Android待办事项（无BCB分派、非正在扣减`tries_remaining`的新槽、上次已正常开机完成），则清除`clean_poweroff`、写入`LoaderEntryOneShot=<Windows条目>`并冷复位进入Windows；再下一次冷开机则直接由`LoaderEntryDefault`进入Windows。
 3. **从Android一键重启到Windows**：在「设置 → 系统 → 启动选项」中点击「重启到Windows」，HAL将GK3记录的`next_kind`设为`GK3_NEXT_WINDOWS (3)`并触发重启；`gk3boot.efi`检查无Android待办事项后清零`next_kind`，写`LoaderEntryOneShot=<Windows条目>`并冷复位进入Windows（若正处于OTA新槽验证或有待执行BCB，则自动作废该一次性意图并记`intent_dropped`，优先完成Android启动）。
-4. **从Windows重启到Android / 切换默认系统**：由Windows侧的工具修改固件NVRAM中的`LoaderEntryOneShot`或`LoaderEntryDefault`。原先的Windows脚本已删除，这项功能由Windows安装器（[`installer/windows/`](../../installer/windows/README.md)）的管理页接替，尚未实现。
+4. **从Windows重启到Android / 切换默认系统**：由Windows侧的工具修改固件NVRAM中的`LoaderEntryOneShot`或`LoaderEntryDefault`。原先的Windows脚本已删除，这项功能由Windows安装器（[`installer/windows/`](https://github.com/gaokun3-dev/gaokun-android/blob/dev/installer/windows/README.md)）的管理页接替，尚未实现。
 5. **安装器初始化**：安装器（Live安装器的`gk3l`、Windows安装器的`gk3w`）在写入分区后用libgk3core的`gk3_misc_build_install`（与`gk3-misc init <misc> --slot a --default <windows|android|none>`相同）一步初始化空BCB、槽`_a`（`15/6/未成功`）及带`migrated`标记与`set_default`请求的GK3记录。
 
 ## 7. 构建与测试
@@ -246,51 +249,51 @@ HAL在正常开机时先以**只读**方式挂载ESP比对文件状态；若条�
 ### 7.1 宿主单元测试与脚本测试（无需Docker）
 
 ```bash
-# 编译libgk3core、gk3-misc与fastbootd并运行全部宿主测试（test_core在Linux下641条断言，macOS含实机向量677条）
-make -C tools/gk3boot check
+# 编译libgk3core、gk3-misc与fastbootd并运行全部宿主测试（test_core 641条断言；用BOOTIMG=<完整boot.img>指定实机镜像时另复算整份镜像的SHA1(id)）
+make check
 
 # 运行gk3-misc init与子命令独立校验测试
-make -C tools/gk3boot misc-test
+make misc-test
 
 # 运行fastbootd协议辅助单元（SHA-256 / sparse / LP元数据，32条断言）
-make -C tools/gk3boot fbd-unit
-
-# 运行boot_control HAL (Gk3Boot.cpp) 宿主场景测试（32个场景、94条断言，含ASan+UBSan）
-make -C tools/gk3boot hal-test
-
-# 运行gaokun3-ota-postinstall.sh多shell（mksh/dash/ksh）与HAL交叉测试（184条断言）
-make -C tools/gk3boot postinstall-test
+make fbd-unit
 ```
+
+- `make upstream`（`make check`的一部分）与AOSP的`libboot_control.cpp`逐字节对照，需要先运行`bash scripts/clone-refs.sh`克隆上游参考（也可用`make REFS=<目录>`指定），缺少时跳过。
+- boot_control HAL（`Gk3Boot.cpp`）的宿主场景测试与OTA postinstall的多shell测试测的是设备树代码，位于gaokun-android的`device/huawei/gaokun3/tests/`。
 
 ### 7.2 UEFI、容器与QEMU端到端测试
 
 ```bash
 # 编译gk3probe.efi与gk3boot.efi并在AAVMF + systemd-boot + NVMe下跑只读探针测试
-bash scripts/gk3boot/test-probe.sh
+bash scripts/test-probe.sh
 
 # 运行gk3boot.efi观察模式与动作模式QEMU端到端测试
-bash scripts/gk3boot/test-boot.sh
+bash scripts/test-boot.sh
 
 # 在arm64容器内运行gk3-fastbootd协议、白名单、sparse、LP与VAB守卫测试（静态版 + ASan/UBSan版各253条）
-bash scripts/gk3boot/test-fastbootd.sh
+bash scripts/test-fastbootd.sh
 
 # 打包fastboot.img并在QEMU下运行11个initramfs界面、USB枚举与按键场景
-bash scripts/gk3boot/test-initramfs.sh
+bash scripts/test-initramfs.sh
 
-# 运行gk3boot.efi + fastboot.img + gk3-fastbootd + 双系统QEMU端到端场景（默认26个，传入BOOTIMG时含实机镜像共27个）
-bash scripts/gk3boot/test-executor.sh all
+# 运行gk3boot.efi + fastboot.img + gk3-fastbootd + 双系统QEMU端到端场景（默认26个，设置GK3_BOOTIMG时含实机镜像共27个）
+bash scripts/test-executor.sh all
 ```
 
-### 7.3 生成预编译产物供ROM打包
+### 7.3 版本与发布
 
-`scripts/gk3boot/build-prebuilt.sh`先运行主机单测，再用与测试相同的arm64构建镜像编出`gk3boot.efi`与`fastboot.img`，并写好`version`：
+版本串由`scripts/version.sh`给出：HEAD正好是发布tag `vX.Y.Z`（预发布为`vX.Y.Z-rc.N`）时为`X.Y.Z`，其后的提交为`git describe`的形式（如`0.2.1-3-g0123456789ab`），工作树有未提交的改动时加`.dirty`。版本串进入`androidboot.bootloader=gk3boot-<版本>`与ESP上的`EFI/gk3boot/<版本>/`；Android侧只比较版本串是否相同，不比较大小。
 
-```bash
-bash scripts/gk3boot/build-prebuilt.sh device/huawei/gaokun3/prebuilt-gk3boot
-```
+`scripts/build-prebuilt.sh <输出目录>`先运行主机单测，再用与测试相同的arm64构建镜像编出`gk3boot.efi`与`fastboot.img`，并写入`version`：
 
-- 版本串为`0.2.0-e5.g<提交>`，`<提交>`是进入产物的源码最近一次改动所在的提交：`core/`、`efi/`、`fastbootd/`、`initramfs/`（不含`initramfs/test/`）、两份构建镜像的Dockerfile、`build-fastboot-img.sh`与`build-prebuilt.sh`。构建镜像固定了编译器、binutils等包的版本，源码不变时版本串与两份产物都不变，只改测试或文档不换版本。
-- 这些源码有未提交的改动时脚本拒绝构建。
+- 工作树有未提交的改动时脚本拒绝构建；构建镜像固定了编译器、binutils等包的版本，同一提交的产物逐字节相同。
 - x86_64宿主上以模拟方式运行arm64镜像，须先注册qemu-user的binfmt（Debian/Ubuntu：`apt install qemu-user-static`）。
-- 云端构建流程在构建机上运行同一个脚本，不依赖预编译集里的这三个文件。
-- 脚本不运行QEMU端到端测试，改动进入产物的源码时，合并前仍须按§7.2运行。
+- 脚本不运行QEMU端到端测试，改动进入产物的源码时，打tag前仍须按§7.2运行。
+
+GitHub Actions（`.github/workflows/build.yml`，arm64 runner）在每次推送时运行`make check`并构建产物；推送`v*` tag时另外发布release，附带`gk3boot.efi`、`fastboot.img`、`version`、`commit`（构建所用的提交）与`SHA256SUMS`。
+
+### 7.4 使用方
+
+- **ROM**：local manifest将本仓库钉在发布tag上、检出至`bootable/gk3boot`（`libgk3core`由Soong直接编译）；`device/huawei/gaokun3/prebuilt-gk3boot/`中的配置钉住同一版本与各产物的sha256，构建前由下载脚本从release获取`gk3boot.efi`、`fastboot.img`与`version`。
+- **安装器**：gaokun-android以submodule `installer/backend/third_party/gk3boot`引用本仓库，按源码编入`libgk3core`。

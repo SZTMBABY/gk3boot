@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """gk3boot QEMU 夹具：造盘、做快照、比快照、写 AAVMF 变量（设计稿 §5 S3）。
 
-在 scripts/gk3boot/gk3boot-build.Dockerfile 的容器里跑（要 mkfs.vfat / mtools / virt-fw-vars）。
+在 scripts/gk3boot-build.Dockerfile 的容器里跑（要 mkfs.vfat / mtools / virt-fw-vars）。
 
   fixture.py mkdisk   --out DIR [--bootimg 完整 boot.img] [--variant normal|broken|espfull]
                       [--gk3boot-options '...'] [--gk3boot-entry NAME] [--loader-default PATTERN]
@@ -28,7 +28,7 @@ gk3boot（S5）的 QEMU 测试另用这几样（qemu/run-boot-tests.sh）：
   fixture.py mkbootimg  --kernel K --ramdisk R --dtb D --cmdline S --out F   header v2（与本机 BoardConfig 同版本、page 2048）
   fixture.py misc       --variant V --out FILE                  从实机 misc 向量改出一份（变体见 cmd_misc）
 
-盘的样子照实机抄（tools/gk3boot/test/vectors/gpt-primary-20261005.bin）：分区号、名字、类型 GUID、
+盘的样子照实机抄（test/vectors/gpt-primary-20261005.bin）：分区号、名字、类型 GUID、
 PARTUUID、磁盘 GUID、boot_a 的属性位 bit 54 都与实机一致；misc 也照实机坐在 LBA 34–2047，
 内容是实机只读读出的 64 KiB（misc-20261005-1791053208.bin）。其余分区按比例缩小。
 ESP 的目录结构照安装器（installer/backend/src/linux/apply.c 的 write_esp）：systemd-boot 257.13 + loader.conf +
@@ -278,7 +278,7 @@ def make_fat(stage, sectors, out, fill=False):
 def cmd_mkdisk(a):
     os.makedirs(a.out, exist_ok=True)
     if not os.path.exists(os.path.join(EFI_BUILD, "gk3-fake-android.efi")):
-        die("先 make -C tools/gk3boot/efi（缺 gk3-fake-android.efi）")
+        die("先 make -C efi（缺 gk3-fake-android.efi）")
     disk_guid, real = real_gpt()
     for n in ("misc", "boot_a", "boot_b", "super", "userdata", "metadata", "esp"):
         if n not in real:

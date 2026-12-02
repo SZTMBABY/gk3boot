@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# gk3probe 的 QEMU 夹具测试（容器内；宿主上用 scripts/gk3boot/test-probe.sh 一键跑）。
+# gk3probe 的 QEMU 夹具测试（容器内；宿主上用 scripts/test-probe.sh 一键跑）。
 #
 #   bash qemu/run-tests.sh [first second strictnx broken espfull]     默认五个场景全跑
 #
@@ -90,7 +90,7 @@ done
 
 echo
 echo "══ 汇总：${RESULTS[*]}"
-echo "   探针：tools/gk3boot/build/efi/gk3probe.efi  $(sha256sum build/efi/gk3probe.efi | cut -d' ' -f1)"
-echo "   串口与日志：tools/gk3boot/build/qemu/<场景>/serial-*.log、log-*.txt"
+echo "   探针：build/efi/gk3probe.efi  $(sha256sum build/efi/gk3probe.efi | cut -d' ' -f1)"
+echo "   串口与日志：build/qemu/<场景>/serial-*.log、log-*.txt"
 case " ${RESULTS[*]} " in *=FAIL*) exit 1 ;; esac
 exit 0
