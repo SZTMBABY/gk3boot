@@ -246,7 +246,7 @@ static void *ep0_thread(void *arg)
                 x->enabled = 0;
             else if (t == FUNCTIONFS_SETUP) {
                 /* 反方向做一次 I/O = stall（Documentation/usb/functionfs.rst） */
-                char c;
+                char c = 0;
                 if (ev[i].u.setup.bRequestType & USB_DIR_IN) {
                     if (read(x->ep0, &c, 0) < 0) { }
                 } else {
