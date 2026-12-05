@@ -2,13 +2,13 @@
 
 本仓库实现了gaokun3在UEFI固件（无Android ABL）下的统一启动入口`gk3boot.efi`、主机与设备侧`misc`分区工具`gk3-misc`、用户态Fastboot与恢复出厂执行端`gk3-fastbootd`及配套initramfs（`fastboot.img`）。
 
-本仓库从[gaokun-android](https://github.com/gaokun3-dev/gaokun-android)的`tools/gk3boot/`与`scripts/gk3boot/`拆分而来，保留了提交历史。下文中`device/…`、`installer/…`、`docs/…`等路径均指gaokun-android仓库中的文件。
+本仓库从[gaokun-android](https://github.com/gaokun3-dev/gaokun-android)的`tools/gk3boot/`与`scripts/gk3boot/`拆分而来，保留了提交历史。下文中`device/…`、`docs/…`等路径均指gaokun-android仓库中的文件，`installer/…`指安装器仓库[installer](https://github.com/gaokun3-dev/installer)。
 
 相关系统与模块文档：
 
 - [docs/dev/android-bringup.md](https://github.com/gaokun3-dev/gaokun-android/blob/dev/docs/dev/android-bringup.md)（A/B分区、OTA与SELinux整体架构）
 - [device/huawei/gaokun3/prebuilt-gk3boot/README.md](https://github.com/gaokun3-dev/gaokun-android/blob/dev/device/huawei/gaokun3/prebuilt-gk3boot/README.md)（ROM侧预编译产物放入方式）
-- [installer/backend/src/linux/apply.c](https://github.com/gaokun3-dev/gaokun-android/blob/dev/installer/backend/src/linux/apply.c)（安装器初始化`misc`与ESP布局）
+- [installer/backend/src/linux/apply.c](https://github.com/gaokun3-dev/installer/blob/main/installer/backend/src/linux/apply.c)（安装器初始化`misc`与ESP布局）
 
 ## 1. 架构与目录结构
 
@@ -241,7 +241,7 @@ HAL在正常开机时先以**只读**方式挂载ESP比对文件状态；若条�
    - 每次进入Android时，`gk3boot.efi`在交接内核前预先将`LoaderEntryOneShot`写为`*-android-<当前槽>.conf`。因此，在Android运行期间发起普通重启（`adb reboot`、系统更新重启、内核panic重启）都会消费该OneShot回到`gk3boot.efi`并继续进入Android，不会在更新或重启中途误进Windows。
    - 当用户在Android中执行**正常关机**时，`init`在`on shutdown`阶段调用`/vendor/bin/hw/android.hardware.boot-service.gaokun3 --gk3-mark-poweroff`，在GK3记录中置位`clean_poweroff`。下次按电源键冷开机时，`gk3boot.efi`经预置的OneShot被拉起，检测到`clean_poweroff`且默认系统为Windows、同时无Android待办事项（无BCB分派、非正在扣减`tries_remaining`的新槽、上次已正常开机完成），则清除`clean_poweroff`、写入`LoaderEntryOneShot=<Windows条目>`并冷复位进入Windows；再下一次冷开机则直接由`LoaderEntryDefault`进入Windows。
 3. **从Android一键重启到Windows**：在「设置 → 系统 → 启动选项」中点击「重启到Windows」，HAL将GK3记录的`next_kind`设为`GK3_NEXT_WINDOWS (3)`并触发重启；`gk3boot.efi`检查无Android待办事项后清零`next_kind`，写`LoaderEntryOneShot=<Windows条目>`并冷复位进入Windows（若正处于OTA新槽验证或有待执行BCB，则自动作废该一次性意图并记`intent_dropped`，优先完成Android启动）。
-4. **从Windows重启到Android / 切换默认系统**：由Windows侧的工具修改固件NVRAM中的`LoaderEntryOneShot`或`LoaderEntryDefault`。原先的Windows脚本已删除，这项功能由Windows安装器（[`installer/windows/`](https://github.com/gaokun3-dev/gaokun-android/blob/dev/installer/windows/README.md)）的管理页接替，尚未实现。
+4. **从Windows重启到Android / 切换默认系统**：由Windows侧的工具修改固件NVRAM中的`LoaderEntryOneShot`或`LoaderEntryDefault`。原先的Windows脚本已删除，这项功能由Windows安装器（[`installer/windows/`](https://github.com/gaokun3-dev/installer/blob/main/installer/windows/README.md)）的管理页接替，尚未实现。
 5. **安装器初始化**：安装器（Live安装器的`gk3l`、Windows安装器的`gk3w`）在写入分区后用libgk3core的`gk3_misc_build_install`（与`gk3-misc init <misc> --slot a --default <windows|android|none>`相同）一步初始化空BCB、槽`_a`（`15/6/未成功`）及带`migrated`标记与`set_default`请求的GK3记录。
 
 ## 7. 构建与测试
@@ -296,4 +296,4 @@ GitHub Actions（`.github/workflows/build.yml`，arm64 runner）在每次推送�
 ### 7.4 使用方
 
 - **ROM**：local manifest将本仓库钉在发布tag上、检出至`bootable/gk3boot`（`libgk3core`由Soong直接编译）；`device/huawei/gaokun3/prebuilt-gk3boot/`中的配置钉住同一版本与各产物的sha256，构建前由下载脚本从release获取`gk3boot.efi`、`fastboot.img`与`version`。
-- **安装器**：gaokun-android以submodule `installer/backend/third_party/gk3boot`引用本仓库，按源码编入`libgk3core`。
+- **安装器**：安装器仓库[installer](https://github.com/gaokun3-dev/installer)以submodule `installer/backend/third_party/gk3boot`引用本仓库，按源码编入`libgk3core`。
